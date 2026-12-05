@@ -39,7 +39,8 @@ PeakCut is made by [Haziq Qasmi](https://haziqqasmi.com). The only official Peak
 - **[peakcut.haziqqasmi.com](https://peakcut.haziqqasmi.com)**, the older address, still in use
 
 Any other site, app or download using the PeakCut name is not ours. Don't sign in, pay or download anything there.
-Get the open-source version only from this repository: forks and copies linked elsewhere have not been checked by us.
+This is an unofficial personal copy with local changes, not an official PeakCut release. For the original source, use
+[the upstream PeakCut repository](https://github.com/haziqahmedqasmi/PeakCut).
 
 ## What it does
 
@@ -57,9 +58,9 @@ Get the open-source version only from this repository: forks and copies linked e
 
 ## Quick start
 
-For this copy, clone the repository URL shown by GitHub. Install Python 3.10 or newer and `ffmpeg`, install the
-packages below, then start the server. Set your AI key in the app's **AI** page or in a local `.env` file; never
-paste a real key into a tracked source file. The `.gitignore` rules keep `.env`, `data/`, local model environments,
+To install this public copy, use the clone commands below. Install Python 3.10 or newer and `ffmpeg`, install the
+packages, then start the server. Set your AI key in the app's **AI** page or in a local `.env` file; never paste a
+real key into a tracked source file. The `.gitignore` rules keep `.env`, `data/`, local model environments,
 recordings, and generated transcripts on your computer.
 
 You need Python 3.10 or newer and `ffmpeg`. On Windows: `winget install Gyan.FFmpeg`. On a Mac: `brew install ffmpeg`.
@@ -73,7 +74,7 @@ installs it for you, it should ask you where to put it first ([AGENTS.md](AGENTS
 On Windows:
 
 ```bash
-git clone <this repository> C:\peakcut
+git clone https://github.com/silvam2809/PeakCut-Backup.git C:\peakcut
 ```
 
 ```bash
@@ -83,7 +84,7 @@ cd C:\peakcut
 On a Mac or Linux:
 
 ```bash
-git clone <this repository> ~/peakcut
+git clone https://github.com/silvam2809/PeakCut-Backup.git ~/peakcut
 ```
 
 ```bash
