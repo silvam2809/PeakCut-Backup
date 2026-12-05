@@ -1,5 +1,7 @@
 # PeakCut
 
+> **Unofficial personal backup.** This repository is a modified copy of [the official PeakCut project](https://github.com/haziqahmedqasmi/PeakCut), maintained by its original author. For official releases and support, use the upstream project. This copy keeps its local settings, API keys, videos, clips, and generated transcripts out of Git with `.gitignore`.
+
 Turn long videos and live streams into captioned vertical clips, ready to post. Free and open source: run it on
 your own computer or server, with your own AI key.
 
@@ -54,6 +56,11 @@ Get the open-source version only from this repository: forks and copies linked e
   speaks the OpenAI chat format. A working AI key is needed: without one, no clips are made.
 
 ## Quick start
+
+For this copy, clone the repository URL shown by GitHub. Install Python 3.10 or newer and `ffmpeg`, install the
+packages below, then start the server. Set your AI key in the app's **AI** page or in a local `.env` file; never
+paste a real key into a tracked source file. The `.gitignore` rules keep `.env`, `data/`, local model environments,
+recordings, and generated transcripts on your computer.
 
 You need Python 3.10 or newer and `ffmpeg`. On Windows: `winget install Gyan.FFmpeg`. On a Mac: `brew install ffmpeg`.
 On Linux: `sudo apt install ffmpeg`. PeakCut finds it by itself and tells you in the dashboard if it is missing.
