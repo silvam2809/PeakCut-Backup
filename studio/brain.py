@@ -7,7 +7,7 @@ import time
 
 import numpy as np
 
-from . import ai, config, games, usage, roman
+from . import ai, config, games, usage, roman, profanity
 
 WINDOW_SEC, OVERLAP_SEC = 15 * 60, 60
 
@@ -135,6 +135,18 @@ This stream is {game}. Pick the moments that only mean something with that game 
 - The hashtags include {tags}.
 """
 
+COUNTER_STRIKE_RULES = """
+Counter-Strike highlight guidance:
+- Give strong priority to gameplay that clearly supports a double, triple, quad, ace, clutch, no-scope or wallbang.
+- A later spoken recap can point back to the action: if someone says "the first four", "quad", "ace" or similar,
+  inspect earlier timestamps in this same transcript window and prefer the actual action plus its immediate reaction,
+  not a clip made only from the later recap. Keep the setup and payoff together when they fit the requested length.
+- Be conservative about the kill count. Do not label a round a quad or ace based only on an ambiguous reaction or
+  someone else's praise. Use only what the transcript and loudness cues support.
+- This selection step receives transcript and audio-level cues, not video frames. Never claim that you verified a
+  kill feed, scoreboard or on-screen event; a quiet event may be missed.
+"""
+
 _LINKS = re.compile(r"(?i)(?:https?://|www\.)\S+|\b[\w-]+\.(?:com|net|org|io|gg|tv|ly|me|co|xyz|app|link|shop)\b\S*|@\w+")
 
 
@@ -200,6 +212,12 @@ def _tidy(c, s, e, game=None):
         "highlight_words": [roman.to_roman(_text(h, 30)) for h in words][:8],
         "reason": _text(c.get("reason"), 200),
     }
+
+
+def _flag_content(clip, words):
+    """Attach review-only word-list hits to their source timestamps; never censor or reject a clip."""
+    clip["content_flags"] = profanity.find_flags(words, clip["start"], clip["end"])
+    return clip
 
 
 def _same_word(old, new):
@@ -400,7 +418,9 @@ def _game_rules(game):
         return ""
     tags = ", ".join(games.tags_of(game)) or "the game's own tags"
     # The creator types the game in themselves, so it is treated like any other text from outside.
-    return GAME_RULES.format(game=_safe(games.name_of(game) or str(game), 40), tags=tags)
+    name = games.name_of(game) or str(game)
+    extra = COUNTER_STRIKE_RULES if games.name_of(game) == "Counter-Strike" else ""
+    return GAME_RULES.format(game=_safe(name, 40), tags=tags) + extra
 
 
 FORCE_NOTE = """
@@ -456,7 +476,7 @@ def find_clips(words, db, duration, title="", uploader="", max_clips=6, min_len=
             continue
         if _overlaps(s, e, clips):
             continue  # overlaps a better clip
-        clips.append(_tidy(c, s, e, game))
+        clips.append(_flag_content(_tidy(c, s, e, game), words))
         if len(clips) >= max_clips:
             break
     clips.sort(key=lambda c: c["start"])
@@ -478,7 +498,7 @@ def find_live_clips(words, z, now, chat=None, title="", uploader="", min_len=15,
         s, e = _snap(c, lines, words, min_len, max_len, now)
         if e - s < min_len - 1 or _overlaps(s, e, list(existing) + clips):
             continue
-        clips.append(_tidy(c, s, e, game))
+        clips.append(_flag_content(_tidy(c, s, e, game), words))
     return clips, spent
 
 
@@ -652,7 +672,7 @@ def judge_transcript(words, start, now, title="", uploader="", min_len=15, max_l
         s, e = _snap(c, lines, words, min_len, max_len, now)
         if e - s < min_len - 1 or _overlaps(s, e, list(existing) + clips):
             continue
-        clips.append(_tidy(c, s, e, game))
+        clips.append(_flag_content(_tidy(c, s, e, game), words))
     return clips, spent
 
 

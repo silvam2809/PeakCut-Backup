@@ -6,7 +6,7 @@ import tempfile
 import traceback
 from pathlib import Path
 
-from . import config, roman, split, templates
+from . import config, profanity, roman, split, templates
 from .media import NO_WINDOW, run
 
 W, H = config.OUT_W, config.OUT_H
@@ -681,6 +681,19 @@ def render_clip(src: Path, out_dir: Path, name: str, clip: dict, words: list, sr
     if end <= start:
         raise ValueError(f"Invalid clip timestamps: start ({start:.2f}s) must be before end ({end:.2f}s).")
     out_dir.mkdir(parents=True, exist_ok=True)
+    start, end = clip["start"], clip["end"]
+    duration = max(0.0, end - start)
+    censor_spans = []
+    for flag in clip.get("content_flags", []):
+        try:
+            a = max(0.0, float(flag["start"]) - 0.08)
+            b = min(duration, float(flag["end"]) + 0.08)
+        except (KeyError, TypeError, ValueError):
+            continue
+        if b > a:
+            censor_spans.append((a, b))
+    # Only the rendered copy is changed. Keep source words and the saved transcript intact.
+    words = profanity.censor_words(words, clip.get("content_flags", []), padding=0.0)
     look = templates.clean_look(clip["look"]) if isinstance(clip.get("look"), dict) else templates.legacy(clip.get("style", "bounce"), clip.get("layout", "blur"))
     gs, crop = look.get("game_src"), ""
     if gs:                                # only this part of the video is shown (a zoomed-in stream, say)
@@ -728,14 +741,14 @@ def render_clip(src: Path, out_dir: Path, name: str, clip: dict, words: list, sr
         # The title and description are also written into the file itself, for any place that reads them from it.
         meta = {"title": clip.get("title") or "", "description": clip.get("description") or "", "comment": clip.get("description") or ""}
         got = _render_in(work, src, out_dir, name, start, end, layout, fg_h, ass, look, cam, crop, face, info, extras, meta,
-                         picture=split.graph(podcast, crop) if podcast else "")
+                         picture=split.graph(podcast, crop) if podcast else "", censor_spans=censor_spans)
         return dict(got, layout=layout)
     finally:
         shutil.rmtree(work, ignore_errors=True)
 
 
 def _render_in(work: Path, src: Path, out_dir: Path, name: str, start, end, layout, fg_h, ass: str, look, cam, crop, face,
-               info, extras, meta, picture="") -> dict:
+               info, extras, meta, picture="", censor_spans=None) -> dict:
     global _qsv_ok
     (work / f"{name}.ass").write_text(ass, encoding="utf-8")
     (work / "f").mkdir()
@@ -767,8 +780,15 @@ def _render_in(work: Path, src: Path, out_dir: Path, name: str, start, end, layo
             fc += (f";[{n}:v]format=rgba,fade=t=in:st=0:d=0.16:alpha=1[e{i}];"
                    f"[{last}][e{i}]overlay={e['x']}:{e['y']}:shortest=1[ve{i}]")
             last, n = f"ve{i}", n + 1
+    audio_filter = ""
+    if censor_spans:
+        # Mute before loudness normalization so the time expression sees the clip's original timestamps.
+        expr = "+".join(f"between(t,{max(0.0, a):.3f},{max(a, b):.3f})" for a, b in censor_spans if b > a)
+        if expr:
+            audio_filter = f"volume='if({expr},0,1)':eval=frame"
+    audio_filter += ("," if audio_filter else "") + "loudnorm=I=-14:TP=-1.5:LRA=11"
     base = ["ffmpeg", "-y", "-v", "error", "-ss", f"{start:.2f}", "-t", f"{end - start:.2f}", "-i", str(src), *more,
-            "-filter_complex", fc, "-map", f"[{last}]", "-map", "0:a:0", "-af", "loudnorm=I=-14:TP=-1.5:LRA=11",
+            "-filter_complex", fc, "-map", f"[{last}]", "-map", "0:a:0", "-af", audio_filter,
             "-c:a", "aac", "-b:a", "160k", "-ar", "48000"]
     for k, v in (meta or {}).items():
         if v:

@@ -28,6 +28,9 @@ MODELS = {
            "Parakeet TDT 0.6b v2 by NVIDIA (CC-BY-4.0)", ""),
     "ar": ("Arabic", config.ASR_MODEL_AR, config.ASR_MODEL_AR_URL, 107,
            "FastConformer Arabic by NVIDIA (CC-BY-4.0)", config.ASR_MODEL_AR_SHA256),
+    "pt": ("Portugu?s (Brasil)", "sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8",
+           _SHERPA + "sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8.tar.bz2", 480,
+           "Parakeet TDT 0.6b v3 by NVIDIA (CC-BY-4.0)", ""),
 }
 DEFAULT = "en"
 WAIT = 60   # seconds of silence from the connection before giving up, so a stalled download cannot hang everything
@@ -172,6 +175,10 @@ def remove(lang: str) -> None:
     from . import transcribe
     if lang == DEFAULT:
         raise ValueError("The English speech model is always kept.")
+    shared = [other for other in MODELS
+              if other != lang and MODELS[other][1] == MODELS[lang][1]]
+    if shared:
+        raise ValueError(f"This model folder is also used by {', '.join(shared)} and cannot be removed.")
     with _locks[lang]:
         if state[lang]["doing"]:
             raise RuntimeError(f"The {label(lang)} speech model is still downloading.")

@@ -14,6 +14,13 @@ storage.json
 *.db-shm
 *.sqlite*
 *.log
+ai.json
+tokens.json
+credentials.json
+tools/clip-export.local.ps1
+client_secret*.json
+*.p12
+*.pfx
 
 # ---- this computer only
 .claude/
@@ -28,5 +35,28 @@ Thumbs.db
 __pycache__/
 *.py[cod]
 .venv/
+qwen-env/
 venv/
+env/
+ENV/
+models/
+model-cache/
 .pytest_cache/
+
+# ---- local output and backups
+work/
+logs/
+*.bak
+*.orig
+*.rej
+*_segments*.json
+*_candidate*.json
+
+# ---- recordings and rendered media
+*.wav
+*.mp3
+*.m4a
+*.mp4
+*.mov
+*.mkv
+*.webm

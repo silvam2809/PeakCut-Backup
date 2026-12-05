@@ -12,7 +12,7 @@ from pathlib import Path
 import numpy as np
 
 from . import (adskip, alerts, auth, brain, capture, config, creators, ctx, facecam, games, hashtags, jobs, load, media,
-               render, transcribe, usage)
+               profanity, render, transcribe, usage)
 
 # ":username!user@host PRIVMSG #channel :the message"
 _NICK = re.compile(r"(?m)^:([A-Za-z0-9_]{2,25})!")
@@ -846,6 +846,7 @@ class Session:
 
     def _add_clip(self, c):
         self.n += 1
+        c.setdefault("content_flags", profanity.find_flags(self.words, c.get("start", 0), c.get("end", 0)))
         c.update(id=f"clip{self.n:03d}", style=self.settings["style"], layout=self.settings["layout"],
                  captions=self.job["options"].get("captions", True), status="queued", version=0, made_at=time.time())
         if self.settings.get("look"):
